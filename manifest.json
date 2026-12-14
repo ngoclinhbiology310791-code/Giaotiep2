@@ -1,0 +1,32 @@
+{
+  "background_color": "#faf6ee",
+  "description": "20 bài giao tiếp tiếng Anh nội dung gốc, học offline.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "vi",
+  "name": "Real English Level 1 · Luna",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "Real English 1",
+  "start_url": "./index.html",
+  "theme_color": "#173a5e"
+}
