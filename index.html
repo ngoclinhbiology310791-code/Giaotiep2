@@ -51,17 +51,17 @@ button{font:inherit;cursor:pointer;border:0;min-height:36px}
 .line .ipa{color:var(--orange);font-size:12.5px;display:block}.line .ipa:empty{display:none}
 .line .vi{color:var(--dim);font-size:12.5px;display:block;line-height:1.35}
 .star{font-size:16px;opacity:.25;flex:none;padding:2px;min-height:30px}.star.on{opacity:1}
-.opt{display:block;width:100%;text-align:left;background:var(--bg);border-radius:11px;padding:8px 11px;font-size:14.5px;font-weight:600;line-height:1.35;margin-top:5px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.opt{display:block;width:100%;text-align:left;background:var(--bg);border-radius:11px;padding:6px 9px;font-size:14px;font-weight:600;line-height:1.3;margin-top:5px;min-height:38px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .opt.right{background:var(--sage);color:#fff}.opt.wrong{background:var(--orange);color:#fff}
 .optc{text-align:center;font-weight:700;margin-top:0}
 textarea{width:100%;border:0;border-radius:12px;background:var(--bg);padding:10px;font:inherit;font-size:16px;outline:none}
 textarea:focus{outline:2px solid var(--navy)}
 .big{font-size:17px;font-weight:800;color:var(--navy);line-height:1.35}
-.qcard{padding:10px}
-.opts2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.qcard{padding:9px}
+.opts2{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
 .opts2 .opt{margin-top:0;text-align:center}
-.fb{background:var(--bg);border-radius:11px;padding:8px 10px;margin-top:8px;font-size:13px;line-height:1.45}
-.nextbar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:10;margin-top:9px}
+.fb{background:var(--bg);border-radius:11px;padding:6px 9px;margin-top:6px;font-size:12.5px;line-height:1.4}
+.nextbar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:10;margin-top:7px}
 .nextbar .btn{width:100%;box-shadow:0 4px 14px rgba(23,58,94,.28)}
 .nextrow{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:10;margin-top:9px;display:flex;gap:7px}
 .nextrow .btn{flex:1;box-shadow:0 4px 14px rgba(23,58,94,.22);background:#fff}
@@ -93,6 +93,27 @@ const addDays=(d,n)=>{const[y,m,dd]=d.split("-").map(Number);const x=new Date(y,
 const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]/g," ").replace(/\s+/g," ").trim();
 const wordScore=(t,s)=>{const a=norm(t).split(" ").filter(Boolean),b=new Set(norm(s).split(" "));return a.length?Math.round(a.filter(w=>b.has(w)).length/a.length*100):0};
 function shuffled(a,seed){a=[...a];let s=(seed*2654435761)%4294967296||1;const r=()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296};for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+/* Đáp án trắc nghiệm không bao giờ trùng nhau: đáp án nhiễu lọc trùng lẫn
+   nhau và trùng đáp án đúng (kho từ lặp từ như "name's" ở nhiều cụm từ,
+   bốc thẳng từng có hai nút giống hệt mà chỉ một nút tính đúng).
+   Không đủ đáp án khác nhau thì trả null để bỏ câu đó. */
+const optKey=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim().replace(/[.!?…]+$/,"");
+function makeOpts(answer,candidates,seed,count){
+  count=count||3;
+  const seen=new Set([optKey(answer)]),wrong=[];
+  for(const c of shuffled(candidates,seed)){
+    const k=optKey(c);
+    if(!k||seen.has(k))continue;
+    seen.add(k);wrong.push(c);
+    if(wrong.length>=count)break;
+  }
+  if(wrong.length<count)return null;
+  return shuffled([answer,...wrong],seed+7);
+}
+/* Kho từ điền khuyết lớn: từ trong cụm từ vựng + từ thường trong hội thoại,
+   đủ bốc 4 đáp án nhiễu khác nhau cho câu phản xạ 5 đáp án. */
+const clozePool=l=>[...l.vocab.flatMap(v=>v.term.split(" ")),...l.dialogue.flatMap(d=>d.en.split(" "))]
+  .map(w=>w.replace(/[^A-Za-z']/g,"")).filter(w=>w.length>=4&&/^[a-z]/.test(w));
 function practice(l){const seen=new Set();return l.dialogue.filter(d=>{const k=norm(d.en);if(seen.has(k)||d.en.length<12||d.en.length>85)return false;seen.add(k);return true})}
 const STOP=new Set("the a an is are am i you he she it we they my your this that and but to of in on at for with do does what where when how".split(" "));
 function cloze(line){const w=line.en.split(" ");const c=w.map((x,i)=>({x:x.replace(/[^A-Za-z']/g,""),i})).filter(c=>c.x.length>=4&&!STOP.has(c.x.toLowerCase())&&!/^[A-Z]/.test(c.x));const p=c[Math.floor(c.length/2)];if(!p)return null;const o=[...w];o[p.i]=w[p.i].replace(p.x,"_____");return{text:o.join(" "),answer:p.x}}
@@ -290,23 +311,26 @@ function finishListen(auto){const l=curLesson;stopPlay();
   M().insertAdjacentHTML("afterbegin",`<p class="sage" style="font-weight:700">Đã lưu ✓ ${playState.hard.size?playState.hard.size+" câu ⭐ đã vào Ôn tập.":""}</p>`)}
 
 /* Quiz + phản xạ dùng chung bộ câu */
-function buildQs(l,seed){const qs=[];const vocab=shuffled(l.vocab,seed),lines=shuffled(practice(l),seed+5);
-  vocab.slice(0,4).forEach((v,i)=>qs.push({kind:"từ vựng",q:`“${v.term}” nghĩa là gì?`,listen:v.term,opts:shuffled([v.meaning,...shuffled(l.vocab.filter(x=>x!==v),seed+i).slice(0,3).map(x=>x.meaning)],seed+i*3),answer:v.meaning,detail:v.example}));
-  vocab.slice(4,6).forEach((v,i)=>qs.push({kind:"từ vựng",q:`“${v.meaning}” nói thế nào?`,opts:shuffled([v.term,...shuffled(l.vocab.filter(x=>x!==v),seed+20+i).slice(0,3).map(x=>x.term)],seed+i*7),answer:v.term,detail:(v.ipa||"")+" · "+v.example}));
-  lines.slice(0,2).forEach((d,i)=>qs.push({kind:"nghe hiểu",q:"Nghe rồi chọn đúng câu bạn vừa nghe",listen:d.en,opts:shuffled([d.en,...shuffled(lines.filter(x=>x!==d),seed+40+i).slice(0,3).map(x=>x.en)],seed+i*11),answer:d.en,detail:d.vi}));
+function buildQs(l,seed,clozeWrong){const qs=[];const vocab=shuffled(l.vocab,seed),lines=shuffled(practice(l),seed+5);
+  vocab.slice(0,4).forEach((v,i)=>{const opts=makeOpts(v.meaning,l.vocab.filter(x=>x!==v).map(x=>x.meaning),seed+i);
+    if(opts)qs.push({kind:"từ vựng",q:`“${v.term}” nghĩa là gì?`,sub:v.ipa||"",listen:v.term,opts,answer:v.meaning,detail:v.example})});
+  vocab.slice(4,6).forEach((v,i)=>{const opts=makeOpts(v.term,l.vocab.filter(x=>x!==v).map(x=>x.term),seed+20+i);
+    if(opts)qs.push({kind:"từ vựng",q:`“${v.meaning}” nói thế nào?`,opts,answer:v.term,detail:(v.ipa||"")+" · "+v.example})});
+  lines.slice(0,2).forEach((d,i)=>{const opts=makeOpts(d.en,lines.filter(x=>x!==d).map(x=>x.en),seed+40+i);
+    if(opts)qs.push({kind:"nghe hiểu",q:"Nghe rồi chọn đúng câu bạn vừa nghe",listen:d.en,opts,answer:d.en,detail:d.vi})});
+  const pool=clozePool(l);
   for(const d of lines.slice(2)){if(qs.length>=10)break;const c=cloze(d);if(!c)continue;
-    const pool=l.vocab.flatMap(v=>v.term.split(" ")).filter(w=>w.length>=4&&norm(w)!==norm(c.answer));
-    const wrong=shuffled(pool,seed+qs.length).slice(0,3);if(wrong.length<3)continue;
-    qs.push({kind:"điền khuyết",q:c.text,opts:shuffled([c.answer,...wrong],seed+qs.length*3),answer:c.answer,detail:d.en})}
+    const opts=makeOpts(c.answer,pool,seed+qs.length,clozeWrong||3);if(!opts)continue;
+    qs.push({kind:"điền khuyết",q:c.text,opts,answer:c.answer,detail:d.en})}
   return shuffled(qs,seed+99)}
 let qz=null;
 function modeQuiz(l){qz={qs:buildQs(l,l.n*31+Date.now()%997),i:0,score:0,missed:[],pick:""};drawQuiz()}
 function drawQuiz(){const q=qz.qs[qz.i];const l=curLesson;
   if(!q){save(l.n,"quiz",qz.score,qz.qs.length,qz.missed);doneCard(qz.score,qz.qs.length,"modeQuiz(curLesson)");return}
-  M().innerHTML=bar(qz.i,qz.qs.length)+`<div class="card qcard"><p class="kicker">${esc(q.kind)}</p>
-  <div class="row" style="align-items:flex-start"><p class="big" style="flex:1;margin:4px 0;font-size:16px">${esc(q.q)}</p>
-  ${q.listen?`<button class="btn" onclick="speak(this.dataset.t)" data-t="${esc(q.listen)}" aria-label="Nghe câu hỏi">🔊</button>`:""}</div>
-  ${q.opts.every(o=>o.length<=34)
+  M().innerHTML=bar(qz.i,qz.qs.length)+`<div class="card qcard"><div class="row" style="align-items:center"><p class="kicker" style="flex:1;min-width:0">${esc(q.kind)}${q.sub?` <span style="color:var(--dim);letter-spacing:0;text-transform:none;font-weight:600">${esc(q.sub)}</span>`:""}</p>
+  ${q.listen?`<button class="btn" style="padding:4px 10px;min-height:32px" onclick="speak(this.dataset.t)" data-t="${esc(q.listen)}" aria-label="Nghe câu hỏi">🔊</button>`:""}</div>
+  <p class="big" style="margin:2px 0 0;font-size:15px">${esc(q.q)}</p>
+  ${q.opts.every(o=>o.length<=40)
     ?`<div class="opts2">${q.opts.map(o=>`<button class="opt ${qz.pick&&o===q.answer?"right":qz.pick===o?"wrong":""}" ${qz.pick?"disabled":""} onclick="pickQuiz(this)" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`
     :q.opts.map(o=>`<button class="opt ${qz.pick&&o===q.answer?"right":qz.pick===o?"wrong":""}" ${qz.pick?"disabled":""} onclick="pickQuiz(this)" data-v="${esc(o)}">${esc(o)}</button>`).join("")}
   ${qz.pick?`<p class="fb"><b>${qz.pick===q.answer?"✓ Đúng rồi! ":"Đáp án: "+esc(q.answer)+". "}</b><span class="mut">${esc(q.detail||"")}</span></p>`:""}
@@ -317,9 +341,9 @@ function nextQuiz(){qz.pick="";qz.i++;drawQuiz()}
 
 /* Ngữ pháp + mẫu câu */
 function modeGrammar(l){
-  const lines=shuffled(practice(l),l.n*13+Date.now()%997);const pool=l.vocab.flatMap(v=>v.term.split(" ")).filter(w=>w.length>=4);
-  const qs=[];for(const d of lines){const c=cloze(d);if(!c)continue;const wrong=shuffled(pool.filter(w=>norm(w)!==norm(c.answer)),qs.length+l.n).slice(0,3);
-    if(wrong.length<3)continue;qs.push({...c,vi:d.vi,opts:shuffled([c.answer,...wrong],qs.length*3+1)});if(qs.length>=6)break}
+  const lines=shuffled(practice(l),l.n*13+Date.now()%997);const pool=clozePool(l);
+  const qs=[];for(const d of lines){const c=cloze(d);if(!c)continue;const opts=makeOpts(c.answer,pool,qs.length+l.n);
+    if(!opts)continue;qs.push({...c,vi:d.vi,opts});if(qs.length>=6)break}
   window._gq={qs,picked:{},checked:false};
   M().innerHTML=`<div class="card"><h2 style="margin-top:0">${esc(l.grammarTitle||"Ngữ pháp")}</h2>
     ${(l.grammar||[]).map(r=>`<p style="background:var(--bg);border-radius:12px;padding:10px 12px">${r.map(esc).join(" · ")}</p>`).join("")}</div>
@@ -492,7 +516,7 @@ function modeReflex(l){clearInterval(rfTimer);rf={phase:"ready"};
   <p class="big">Phản xạ nhanh 1 phút</p><p class="mut">60 giây, chọn đáp án càng nhanh càng tốt — từ vựng, nghe hiểu và điền khuyết bài ${l.n} trộn lẫn.</p>
   <button class="btn orange" onclick="startReflex()">Bắt đầu ⚡</button></div>`}
 function startReflex(){const l=curLesson;
-  rf={phase:"run",left:60,i:0,score:0,answered:0,combo:0,best:0,missed:[],flash:"",pool:buildQs(l,l.n*41+Date.now()%997)};
+  rf={phase:"run",left:60,i:0,score:0,answered:0,combo:0,best:0,missed:[],flash:"",pool:buildQs(l,l.n*41+Date.now()%997,4)};
   drawReflex();
   rfTimer=setInterval(()=>{rf.left--;if(rf.left<=0){clearInterval(rfTimer);rf.phase="done";
     save(l.n,"phanxa",rf.score,Math.max(1,rf.answered),rf.missed.slice(0,20));
